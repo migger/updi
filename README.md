@@ -55,6 +55,37 @@ void loop() {}
 | `write_flash(fw, n)` / `program_firmware(fw, n)` | запись / полный цикл прошивки |
 | `leave_progmode()` | выход из progmode |
 
+## Веб-интерфейс прошивки (ESP8266)
+
+Класс `UpdiWebServer` регистрирует на `ESP8266WebServer` два эндпоинта
+прошивки с фоновым выполнением и прогрессом:
+
+```cpp
+#include <UpdiWebServer.h>
+
+ESP8266WebServer server(80);
+UpdiWebServer updiWeb;
+
+void setup() {
+  // ... инициализация WiFi и server.begin() ...
+  updiWeb.begin(server, "/updi-firmware", 14);  // префикс + пин UPDI
+}
+void loop() {
+  server.handleClient();
+  updiWeb.loop();   // шаг фоновой прошивки
+}
+```
+
+- `POST <prefix>/upload` — Intel HEX в теле запроса (`Content-Type: text/plain`):
+  ```bash
+  curl -X POST --data-binary @firmware.hex -H "Content-Type: text/plain" \
+       http://<ip>/updi-firmware/upload
+  ```
+- `GET <prefix>/progress` — JSON:
+  ```json
+  {"progress":{"bytesWritten":104,"bytesTotal":104},"finished":false}
+  ```
+
 ## Установка
 
 **PlatformIO** — положите папку `Updi` в `lib/` проекта, либо укажите через

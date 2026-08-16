@@ -41,6 +41,7 @@ public:
   bool chip_erase();          // erase чипа через NVMCTRL (CMD=0x05)
   void leave_progmode();      // выход из progmode (reset + double break)
   void write_flash(const uint8_t* firmware, size_t size);      // запись во flash 0x8000+
+  void write_flash_page(uint16_t addr, const uint8_t* data, size_t len); // запись одной страницы flash (RAM)
   void program_firmware(const uint8_t* firmware, size_t size); // полный цикл прошивки
 
 private:

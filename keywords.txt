@@ -3,6 +3,7 @@
 #######################################
 
 UPDI	KEYWORD1
+UpdiWebServer	KEYWORD1
 
 send_break	KEYWORD2
 target_present	KEYWORD2
@@ -22,4 +23,8 @@ nvm_enable	KEYWORD2
 chip_erase	KEYWORD2
 leave_progmode	KEYWORD2
 write_flash	KEYWORD2
+write_flash_page	KEYWORD2
 program_firmware	KEYWORD2
+begin	KEYWORD2
+loop	KEYWORD2
+isFlashing	KEYWORD2

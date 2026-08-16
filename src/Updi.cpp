@@ -390,6 +390,28 @@ void UPDI::write_flash(const uint8_t* firmware, size_t size) {
   }
 }
 
+// Запись одной страницы flash (64 байта) по адресу addr (должен быть кратен 64).
+// data — источник в RAM; len байт данных (≤64), остаток страницы дополняется 0xFF.
+// Используется веб-загрузчиком для пошаговой прошивки с отслеживанием прогресса.
+void UPDI::write_flash_page(uint16_t addr, const uint8_t* data, size_t len) {
+  const size_t PAGE_SIZE = 64;
+
+  // 1. Очистить page buffer.
+  sts_byte(0x1000, 0x04);  // NVMCTRL.CTRLA = PAGE_BUFFER_CLR
+  wait_flash_ready();
+
+  // 2. Заполнить page buffer (32 слова по 2 байта), недозаполненные — 0xFF.
+  for (size_t off = 0; off < PAGE_SIZE; off += 2) {
+    uint8_t lo = (off     < len) ? data[off]     : 0xFF;
+    uint8_t hi = (off + 1 < len) ? data[off + 1] : 0xFF;
+    sts_word(addr + off, lo | ((uint16_t)hi << 8));
+  }
+
+  // 3. Записать страницу (WRITE_PAGE).
+  sts_byte(0x1000, 0x01);  // NVMCTRL.CTRLA = WRITE_PAGE
+  wait_flash_ready();
+}
+
 // Полный цикл: NVM enable -> chip erase -> запись -> верификация -> выход.
 void UPDI::program_firmware(const uint8_t* firmware, size_t size) {
   // Восстановление: сброс системы, если NVM-контроллер завис после сбоя.
