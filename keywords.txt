@@ -1,0 +1,25 @@
+#######################################
+# Syntax Coloring Map For Updi
+#######################################
+
+UPDI	KEYWORD1
+
+send_break	KEYWORD2
+target_present	KEYWORD2
+ldcs	KEYWORD2
+lds_byte	KEYWORD2
+stcs	KEYWORD2
+key	KEYWORD2
+sts_word	KEYWORD2
+sts_byte	KEYWORD2
+st_ptr	KEYWORD2
+ld_ptr_inc	KEYWORD2
+dump_registers	KEYWORD2
+read_device_id	KEYWORD2
+nvm_reset	KEYWORD2
+wait_flash_ready	KEYWORD2
+nvm_enable	KEYWORD2
+chip_erase	KEYWORD2
+leave_progmode	KEYWORD2
+write_flash	KEYWORD2
+program_firmware	KEYWORD2
