@@ -1,14 +1,21 @@
 {
   "name": "Updi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Bit-bang UPDI programmer/driver for Microchip 0/1-series tinyAVR MCUs (ATtiny402 etc.). Software UPDI over a single GPIO: CS register read, Device ID, NVM programming (enable, chip erase, write, verify).",
-  "keywords": ["updi", "attiny", "tinyavr", "programmer", "avr", "bit-bang"],
+  "keywords": "updi, attiny, tinyavr, programmer, avr, bit-bang",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/migger/updi.git"
+  },
   "authors": [
     {
-      "name": "migger"
+      "name": "Igor M.",
+      "email": "migger@yandex.ru",
+      "maintainer": true
     }
   ],
   "license": "MIT",
+  "homepage": "https://github.com/migger/updi",
   "frameworks": "arduino",
   "platforms": "*"
 }
