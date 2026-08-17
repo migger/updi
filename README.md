@@ -84,8 +84,11 @@ void loop() {
   ```
 - `GET <prefix>/progress` — JSON:
   ```json
-  {"progress":{"bytesWritten":104,"bytesTotal":104},"finished":false}
+  {"progress":{"bytesWritten":104,"bytesTotal":104},"finished":false,"phase":"write","error":null}
   ```
+  `phase` проходит `enable → erase → write → verify → done` (или `error`),
+  `error` непустой только при сбое (иначе `null`). Поля `progress` и `finished`
+  сохранены для обратной совместимости.
 
 ## Установка
 

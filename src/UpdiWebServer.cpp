@@ -2,6 +2,11 @@
 
 #ifdef ESP8266
 
+// Flash в data-space UPDI tinyAVR 0/1-серии расположен с адреса 0x8000. Intel HEX
+// от avr-objcopy адресует прошивку с 0x0000 (смещение внутри flash), поэтому к
+// HEX-смещению (_hexBase) при записи/чтении нужно прибавлять эту базу.
+static const uint16_t FLASH_BASE = 0x8000;
+
 // ── Intel HEX: утилиты разбора ────────────────────────────
 
 static int hexVal(char c) {
@@ -73,16 +78,18 @@ void UpdiWebServer::_handleProgress() {
 void UpdiWebServer::_startFlash(uint8_t* buf, uint32_t size, uint16_t base) {
   _buf = buf;
   _size = size;
-  _base = base;
+  _hexBase = base;
   _offset = 0;
   _verify = 0;
   _finished = false;
+  _error = nullptr;
   _phase = PHASE_ENABLE;
   _flashing = true;
 }
 
 void UpdiWebServer::_fail(const char* msg) {
   Serial.println(msg);
+  _error = msg;
   _phase = PHASE_ERROR;
 }
 
@@ -92,6 +99,9 @@ void UpdiWebServer::loop() {
   if (!_flashing) return;
 
   switch (_phase) {
+    case PHASE_IDLE:   // не прошиваем — loop() сюда не заходит при !_flashing
+      break;
+
     case PHASE_ENABLE:
       if (_updi->nvm_enable()) _phase = PHASE_ERASE;
       else _fail("NVM enable FAILED");
@@ -104,10 +114,11 @@ void UpdiWebServer::loop() {
 
     case PHASE_WRITE: {
       const size_t PAGE = 64;
-      uint32_t pageStart = _offset;                 // _base кратен 64
+      uint32_t pageStart = _offset;                 // _hexBase кратен 64
       size_t rem = (pageStart < _size) ? (_size - pageStart) : 0;
       size_t n = (rem > PAGE) ? PAGE : rem;
-      _updi->write_flash_page(_base + pageStart, _buf + pageStart, n);
+      _updi->write_flash_page((uint16_t)(FLASH_BASE + _hexBase + pageStart),
+                              _buf + pageStart, n);
       _offset = pageStart + PAGE;
       if (_offset >= _size) _phase = PHASE_VERIFY;
       break;
@@ -116,7 +127,7 @@ void UpdiWebServer::loop() {
     case PHASE_VERIFY: {
       const uint32_t CHUNK = 32;
       for (uint32_t i = 0; i < CHUNK && _verify < _size; i++, _verify++) {
-        uint16_t addr = (uint16_t)(_base + _verify);
+        uint16_t addr = (uint16_t)(FLASH_BASE + _hexBase + _verify);
         uint8_t actual = _updi->lds_byte(addr);
         if (actual != _buf[_verify]) {
           // Перечитываем: одиночный сбой чтения (сдвиг бита 7) — не ошибка.
@@ -158,15 +169,38 @@ void UpdiWebServer::loop() {
 String UpdiWebServer::_progressJson() const {
   uint32_t written = (_offset > _size) ? _size : _offset;
   String j;
-  j.reserve(96);
+  j.reserve(128);
   j = "{\"progress\":{\"bytesWritten\":";
   j += written;
   j += ",\"bytesTotal\":";
   j += _size;
   j += "},\"finished\":";
   j += (_finished ? "true" : "false");
+  j += ",\"phase\":\"";
+  j += _phaseName();
+  j += "\"";
+  if (_error) {
+    j += ",\"error\":\"";
+    j += _error;
+    j += "\"";
+  } else {
+    j += ",\"error\":null";
+  }
   j += "}";
   return j;
+}
+
+const char* UpdiWebServer::_phaseName() const {
+  switch (_phase) {
+    case PHASE_IDLE:   return "idle";
+    case PHASE_ENABLE: return "enable";
+    case PHASE_ERASE:  return "erase";
+    case PHASE_WRITE:  return "write";
+    case PHASE_VERIFY: return "verify";
+    case PHASE_DONE:   return "done";
+    case PHASE_ERROR:  return "error";
+  }
+  return "idle";
 }
 
 // ── Парсер Intel HEX ──────────────────────────────────────
