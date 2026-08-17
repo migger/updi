@@ -433,16 +433,25 @@ void UPDI::program_firmware(const uint8_t* firmware, size_t size) {
   write_flash(firmware, size);
   Serial.println(F("Flash written"));
 
-  // 4. Верификация.
+  // 4. Верификация. Одиночный сбой чтения (сдвиг бита 7 на стороне RX из-за
+  // нестабильного baud RC-генератора ATtiny) не считаем ошибкой: перечитываем
+  // байт; ошибкой считаем только устойчивое несовпадение.
   Serial.println(F("Verifying..."));
   bool ok = true;
   for (size_t i = 0; i < size; i++) {
     uint8_t expected = pgm_read_byte(&firmware[i]);
-    uint8_t actual   = lds_byte(0x8000 + i);
+    uint16_t addr = 0x8000 + i;
+    uint8_t actual = lds_byte(addr);
     if (actual != expected) {
-      Serial.printf("Mismatch @0x%04X: exp 0x%02X got 0x%02X\n", 0x8000 + i, expected, actual);
-      ok = false;
-      break;
+      bool confirmed = true;
+      for (uint8_t r = 0; r < 3; r++) {
+        if (lds_byte(addr) == expected) { confirmed = false; break; }
+      }
+      if (confirmed) {
+        Serial.printf("Mismatch @0x%04X: exp 0x%02X got 0x%02X\n", addr, expected, actual);
+        ok = false;
+        break;
+      }
     }
   }
   Serial.println(ok ? F("Verify OK") : F("Verify FAILED"));

@@ -118,12 +118,20 @@ void UpdiWebServer::loop() {
     case PHASE_VERIFY: {
       const uint32_t CHUNK = 32;
       for (uint32_t i = 0; i < CHUNK && _verify < _size; i++, _verify++) {
-        uint8_t actual = _updi->lds_byte(_base + _verify);
+        uint16_t addr = (uint16_t)(_base + _verify);
+        uint8_t actual = _updi->lds_byte(addr);
         if (actual != _buf[_verify]) {
-          Serial.printf("Verify mismatch @0x%04X: exp 0x%02X got 0x%02X\n",
-                        _base + _verify, _buf[_verify], actual);
-          _fail("Verify FAILED");
-          return;
+          // Перечитываем: одиночный сбой чтения (сдвиг бита 7) — не ошибка.
+          bool confirmed = true;
+          for (uint8_t r = 0; r < 3; r++) {
+            if (_updi->lds_byte(addr) == _buf[_verify]) { confirmed = false; break; }
+          }
+          if (confirmed) {
+            Serial.printf("Verify mismatch @0x%04X: exp 0x%02X got 0x%02X\n",
+                          addr, _buf[_verify], actual);
+            _fail("Verify FAILED");
+            return;
+          }
         }
       }
       if (_verify >= _size) _phase = PHASE_DONE;
