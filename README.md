@@ -43,6 +43,7 @@ void loop() {}
 | Метод | Описание |
 |-------|----------|
 | `send_break()` | BREAK — сброс UPDI в исходное состояние |
+| `init_session()` | double break + CCDETDIS + длинный guard time (GTVAL=7) |
 | `target_present()` | есть ли цель на линии |
 | `ldcs(addr)` / `stcs(addr, v)` | чтение/запись CS-регистра |
 | `lds_byte(addr)` | чтение байта data-space |

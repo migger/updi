@@ -7,6 +7,7 @@ UpdiWebServer	KEYWORD1
 
 send_break	KEYWORD2
 target_present	KEYWORD2
+init_session	KEYWORD2
 ldcs	KEYWORD2
 lds_byte	KEYWORD2
 stcs	KEYWORD2

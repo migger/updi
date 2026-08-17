@@ -30,10 +30,8 @@ void UpdiWebServer::begin(ESP8266WebServer& server, const String& prefix, uint8_
   if (_updi) { delete _updi; }
   _updi = new UPDI(pin);
 
-  // Инициализация UPDI-сессии (double break + CCDETDIS).
-  _updi->send_break();
-  _updi->send_break();
-  _updi->stcs(0x03, 0x08);
+  // Инициализация UPDI-сессии (double break + CCDETDIS + длинный guard time).
+  _updi->init_session();
 
   String up = prefix + "/upload";
   String pg = prefix + "/progress";

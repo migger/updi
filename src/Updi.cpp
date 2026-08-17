@@ -58,6 +58,17 @@ void UPDI::send_break() {
   delayMicroseconds(UPDI_BIT_US * 4); // ~4 бита паузы, чтобы UPDI увидел idle
 }
 
+// Инициализация UPDI-сессии: double break сбрасывает UPDI в известное состояние,
+// CCDETDIS отключает детект коллизий (нужен для open-drain bit-bang), а длинный
+// guard time (GTVAL=7 → ~480 мкс) даёт хосту запас на переключение GPIO в INPUT
+// под нагрузкой прерываний (WiFi и т.п.) — иначе цель может рассинхронизироваться.
+void UPDI::init_session() {
+  send_break();
+  send_break();
+  stcs(0x03, 0x08);  // CTRLB: CCDETDIS=1
+  stcs(0x02, 0x07);  // CTRLA: GTVAL=7 (guard time 480 мкс)
+}
+
 // Принять один байт (12-битный фрейм UPDI). Пин должен быть в режиме INPUT.
 // IRAM: битовый тайминг приёма критичен так же, как при передаче.
 // Возвращает 0xEE при таймауте (нет ответа от цели).

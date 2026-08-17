@@ -19,6 +19,7 @@ public:
   // ── Физический уровень ──
   void send_break();          // BREAK: сброс UPDI в исходное состояние
   bool target_present();      // есть ли цель на линии (линия подтянута вверх)
+  void init_session();        // double break + CCDETDIS + длинный guard time (GTVAL=7)
 
   // ── Примитивы протокола ──
   uint8_t ldcs(uint8_t addr);                // LDCS — чтение CS-регистра
